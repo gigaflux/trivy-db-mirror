@@ -4,7 +4,6 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    pin-digests: true
     labels:
       - "part: github_actions"
 
