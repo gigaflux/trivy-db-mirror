@@ -2,7 +2,7 @@ name: Sync Trivy DB to GHCR
 
 on:
   schedule:
-    - cron: '0 */6 * * *' # Every 6 hours
+    - cron: '0 1 * * *'
   workflow_dispatch:
 
 jobs:
