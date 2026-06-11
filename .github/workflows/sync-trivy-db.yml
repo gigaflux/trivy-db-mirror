@@ -17,19 +17,22 @@ jobs:
 
     steps:
       - name: Log in to GitHub Container Registry (GHCR)
-        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee
+        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee #4.2.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Setup ORAS CLI
+        uses: oras-project/setup-oras@38de303aac69abb66f3e6255b7198bff35f323e3 # v2.0.0
+        
       - name: Pull original Trivy DB
         run: |
           oras pull ghcr.io/aquasecurity/trivy-db:2
 
       - name: Push Trivy DB to My GHCR
         run: |
-          # Преобразуем имя репозитория в нижний регистр (требование Docker/GHCR)
-          OWNER_LOWER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          oras push ghcr.io/$OWNER_LOWER/trivy-db:2 db.tar.gz:application/vnd.aquasecurity.trivy.config.v1+json
+          ORG_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f1)
+          ORG_LOWER=$(echo "$ORG_NAME" | tr '[:upper:]' '[:lower:]')
+          oras push ghcr.io/$ORG_LOWER/trivy-db:2 db.tar.gz:application/vnd.aquasecurity.trivy.config.v1+json
           
