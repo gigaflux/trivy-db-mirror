@@ -21,29 +21,47 @@ jobs:
           command -v sed
           command -v tr
           command -v skopeo
-      
       - name: Log in to GitHub Container Registry (GHCR)
         uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee #4.2.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Copy Trivy DB from AWS to GHCR
+      - name: Get organization
         run: |
           ORG_NAME="$(printf '%s\n' "${{ github.repository }}" | sed 's;/.*;;')"
           ORG_LOWER="$(printf '%s\n' "${ORG_NAME}" | tr '[:upper:]' '[:lower:]')"
-          printf '%s\n' "Syncing main Trivy DB"
-          skopeo copy \
-            --src-tls-verify=true \
-            --dest-tls-verify=true \
-            docker://public.ecr.aws/aquasecurity/trivy-db:2 \
-            docker://ghcr.io/"${ORG_LOWER}"/trivy-db:2
-          printf '%s\n' "Syncing Trivy Java DB"
+          printf '%s\n' "ORG_LOWER=${ORG_LOWER}" >> "${GITHUB_ENV}"
+      - name: Copy Trivy DB
+        run: |
           skopeo copy \
             --src-tls-verify=true \
             --dest-tls-verify=true \
             docker://public.ecr.aws/aquasecurity/trivy-java-db:1 \
             docker://ghcr.io/"${ORG_LOWER}"/trivy-java-db:1
+      - name: Copy Trivy Java DB
+        run: |
+          skopeo copy \
+            --src-tls-verify=true \
+            --dest-tls-verify=true \
+            docker://public.ecr.aws/aquasecurity/trivy-java-db:1 \
+            docker://ghcr.io/"${ORG_LOWER}"/trivy-java-db:1
+  cleanup:
+    name: Cleanup Old Versions
+    needs: sync
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        package: ['trivy-db', 'trivy-java-db']
+    permissions:
+      packages: write
+        
+    steps:
+      - name: Delete old versions for ${{ matrix.package }}
+        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
+        with:
+          package-name: ${{ matrix.package }}
+          package-type: 'container'
+          min-versions-to-keep: 1
+          delete-only-untagged-versions: 'false'
       
-          
