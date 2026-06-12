@@ -37,8 +37,8 @@ jobs:
           skopeo copy \
             --src-tls-verify=true \
             --dest-tls-verify=true \
-            docker://public.ecr.aws/aquasecurity/trivy-java-db:1 \
-            docker://ghcr.io/"${ORG_LOWER}"/trivy-java-db:1
+            docker://public.ecr.aws/aquasecurity/trivy-db:2 \
+            docker://ghcr.io/"${ORG_LOWER}"/trivy-db:2
       - name: Copy Trivy Java DB
         run: |
           skopeo copy \
