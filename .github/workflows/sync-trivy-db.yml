@@ -2,7 +2,7 @@ name: Sync Trivy DB to GHCR
 
 on:
   schedule:
-    - cron: '0 1 * * *'
+    - cron: '37 4 * * *'
   workflow_dispatch:
 
 jobs:
@@ -16,6 +16,12 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     steps:
+      - name: Check sed tr skopeo
+        run: |
+          command -v sed
+          command -v tr
+          command -v skopeo
+      
       - name: Log in to GitHub Container Registry (GHCR)
         uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee #4.2.0
         with:
@@ -23,16 +29,21 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Setup ORAS CLI
-        uses: oras-project/setup-oras@38de303aac69abb66f3e6255b7198bff35f323e3 # v2.0.0
-        
-      - name: Pull original Trivy DB
+      - name: Copy Trivy DB from AWS to GHCR
         run: |
-          oras pull ghcr.io/aquasecurity/trivy-db:2
-
-      - name: Push Trivy DB to My GHCR
-        run: |
-          ORG_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f1)
-          ORG_LOWER=$(echo "$ORG_NAME" | tr '[:upper:]' '[:lower:]')
-          oras push ghcr.io/$ORG_LOWER/trivy-db:2 db.tar.gz:application/vnd.aquasecurity.trivy.config.v1+json
+          ORG_NAME="$(printf '%s\n' "${{ github.repository }}" | sed 's;/.*;;')"
+          ORG_LOWER="$(printf '%s\n' "${ORG_NAME}" | tr '[:upper:]' '[:lower:]')"
+          printf '%s\n' "Syncing main Trivy DB"
+          skopeo copy \
+            --src-tls-verify=true \
+            --dest-tls-verify=true \
+            docker://public.ecr.aws/aquasecurity/trivy-db:2 \
+            docker://ghcr.io/"${ORG_LOWER}"/trivy-db:2
+          printf '%s\n' "Syncing Trivy Java DB"
+          skopeo copy \
+            --src-tls-verify=true \
+            --dest-tls-verify=true \
+            docker://public.ecr.aws/aquasecurity/trivy-java-db:1 \
+            docker://ghcr.io/"${ORG_LOWER}"/trivy-java-db:1
+      
           
