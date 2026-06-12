@@ -55,6 +55,8 @@ jobs:
         package: ['trivy-db', 'trivy-java-db']
     permissions:
       packages: write
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
         
     steps:
       - name: Delete old versions for ${{ matrix.package }}
